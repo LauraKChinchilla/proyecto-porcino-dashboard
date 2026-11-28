@@ -1,10 +1,10 @@
 {
- "generado": "2026-11-28T22:47:25.228Z",
+ "generado": "2026-11-28T22:49:28.950Z",
  "fuente": "OneDrive · Proyecto_Porcino",
  "archivos": [
   {
    "nombre": "Granja_Porcina_Facil.xlsx",
-   "modificado": "2026-11-28T22:46:49Z",
+   "modificado": "2026-11-28T22:49:12Z",
    "por": "Guest Contributor"
   }
  ],
@@ -775,6 +775,19 @@
    "entrada": 0,
    "salida": 2000,
    "cat": "Flete / comisión"
+  },
+  {
+   "fila": 64,
+   "fecha": "2026-11-28",
+   "concepto": "2 Bolsas crecimiento  y 2 bionova 4",
+   "tipo": "CONCENTRADO",
+   "socio": null,
+   "nota": null,
+   "cantidad": null,
+   "precio": null,
+   "entrada": 0,
+   "salida": 4830,
+   "cat": "CONCENTRADO"
   }
  ],
  "aportes": [
