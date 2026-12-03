@@ -1,10 +1,10 @@
 {
- "generado": "2026-12-03T21:13:44.426Z",
+ "generado": "2026-12-03T21:14:47.215Z",
  "fuente": "OneDrive · Proyecto_Porcino",
  "archivos": [
   {
    "nombre": "Granja_Porcina_Facil.xlsx",
-   "modificado": "2026-12-03T21:13:34Z",
+   "modificado": "2026-12-03T21:14:10Z",
    "por": "Guest Contributor"
   }
  ],
@@ -788,6 +788,19 @@
    "entrada": 0,
    "salida": 4830,
    "cat": "CONCENTRADO"
+  },
+  {
+   "fila": 65,
+   "fecha": "2026-12-02",
+   "concepto": "vemta 12 lechones",
+   "tipo": "Venta de lechones",
+   "socio": null,
+   "nota": null,
+   "cantidad": null,
+   "precio": null,
+   "entrada": 27600,
+   "salida": 0,
+   "cat": "Ventas"
   }
  ],
  "aportes": [
