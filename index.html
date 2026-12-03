@@ -156,6 +156,11 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
     <div class="card"><h3>De dónde vino el dinero</h3><p class="cap">Entradas totales: <span id="entTot"></span></p><div id="entBars"></div></div>
     <div class="card"><h3>En qué se gastó</h3><p class="cap">Salidas totales: <span id="salTot"></span> · agrupadas por tipo</p><div id="salBars"></div></div>
   </div>
+  <div class="card" style="margin-top:14px"><h3>Ventas por mes</h3><p class="cap" id="vmCap">Ventas de lechones y cerdos por mes, junto a lo que se gastó ese mes.</p>
+    <div class="chart" id="vmChart"><div class="tip" id="vmTip"></div></div>
+    <div class="legend" style="margin-top:8px"><span><i style="background:var(--s3)"></i>Venta de lechones</span><span><i style="background:var(--s1)"></i>Venta de cerdos</span><span><i style="background:var(--s2)"></i>Gastos del mes</span></div>
+    <p class="cap" id="vmNota" style="margin:10px 0 0"></p>
+  </div>
   <div class="card" style="margin-top:14px"><h3>Detalle de movimientos</h3><p class="cap">Todos los movimientos de la hoja Dinero. “Fila” es la fila del Excel.</p>
     <div class="tbl-wrap" style="max-height:400px;overflow:auto"><table id="libro"></table></div></div>
 </section>
@@ -241,6 +246,6 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
 <footer>Fuente: Granja_Porcina_Facil.xlsx en la carpeta OneDrive “Proyecto_Porcino” · Montos en lempiras (L)</footer>
 </div>
 <button class="toggle" id="themeBtn" type="button">◐ Tema</button>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

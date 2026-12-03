@@ -150,6 +150,7 @@
     $('entTot').textContent = L(C.ent); $('salTot').textContent = L(C.sal);
     bars($('entBars'), groupBy(D.libro, r => r.cat, r => r.entrada), 'var(--s3)', C.ent);
     bars($('salBars'), groupBy(D.libro, r => r.cat, r => r.salida), 'var(--s2)', C.sal);
+    ventasMes(D);
     $('libro').innerHTML = '<thead><tr><th>Fila</th><th>Fecha</th><th>Concepto</th><th>Categoría</th><th class="num">Entrada</th><th class="num">Salida</th></tr></thead><tbody>' +
       D.libro.map(r => `<tr><td class="muted">${r.fila}</td><td class="muted" style="white-space:nowrap">${r.fecha ? fmtDs(r.fecha) : '<span class="badge warn">sin fecha</span>'}</td><td>${esc(r.concepto)}</td><td class="muted">${esc(r.cat)}</td><td class="num">${r.entrada ? L(r.entrada) : ''}</td><td class="num">${r.salida ? L(r.salida) : ''}</td></tr>`).join('') +
       `<tr class="tot"><td></td><td></td><td>Total</td><td></td><td class="num">${L(C.ent)}</td><td class="num">${L(C.sal)}</td></tr><tr class="tot"><td></td><td></td><td>Saldo</td><td></td><td class="num" colspan="2">${L(C.saldo)}</td></tr></tbody>`;
@@ -255,6 +256,52 @@
     if (!g.dataset.touched) g.value = Math.round(C.gastoMes / 500) * 500;
     if (!p.dataset.touched) p.value = precio;
     proj();
+  }
+
+
+  /* ---------- Ventas por mes ---------- */
+  function ventasMes(D) {
+    const T = todayISO();
+    const esCerdo = r => /cerdo/i.test(r.tipo || '') || (r.entrada && r.cantidad == null && /cerdit|cerdo/i.test(r.concepto) && r.entrada / (parseInt((r.concepto.match(/\d+/) || [1])[0]) || 1) > 4000);
+    const ventas = D.libro.filter(r => r.cat === 'Ventas' && r.entrada);
+    const gastos = D.libro.filter(r => r.salida);
+    const fechadas = D.libro.filter(r => r.fecha).map(r => r.fecha).sort();
+    if (!fechadas.length) { $('vmChart').innerHTML = '<p class="muted">No hay movimientos con fecha.</p>'; return; }
+    const meses = []; for (let k = monthKey(fechadas[0]); k <= monthKey(T); k = nextMonth(k)) meses.push(k);
+    const fila = k => {
+      const v = ventas.filter(r => k === 'sf' ? !r.fecha : r.fecha && monthKey(r.fecha) === k);
+      return { k, lbl: k === 'sf' ? 'Sin fecha' : monthLabel(k), lech: v.filter(r => !esCerdo(r)).reduce((a, r) => a + r.entrada, 0), cerd: v.filter(esCerdo).reduce((a, r) => a + r.entrada, 0),
+        gas: gastos.filter(r => k === 'sf' ? !r.fecha : r.fecha && monthKey(r.fecha) === k).reduce((a, r) => a + r.salida, 0), n: v.length };
+    };
+    const rows = [...(ventas.some(r => !r.fecha) || gastos.some(r => !r.fecha) ? [fila('sf')] : []), ...meses.map(fila)];
+    const W = 900, H = 300, pl = 64, pr = 16, pt = 24, pb = 34, el = $('vmChart');
+    const max = Math.max(1, ...rows.map(r => Math.max(r.lech + r.cerd, r.gas))) * 1.12;
+    const y = v => pt + (1 - v / max) * (H - pt - pb), bw = (W - pl - pr) / rows.length, w = Math.min(30, bw * .3);
+    const step = Math.pow(10, Math.floor(Math.log10(max / 4))), nice = Math.ceil(max / 4 / step) * step;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ventas y gastos por mes">`;
+    for (let t = 0; t <= max; t += nice) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(t)}" y2="${y(t)}" stroke="${t === 0 ? 'var(--muted)' : 'var(--line)'}"/><text x="${pl - 8}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${t === 0 ? '0' : Math.round(t / 1000).toLocaleString('es-HN') + 'k'}</text>`;
+    rows.forEach((r, i) => {
+      const x = pl + i * bw, cx = x + bw / 2, sf = r.k === 'sf', op = sf ? ' opacity=".45"' : '';
+      if (r.lech) s += `<rect x="${cx - w - 1}" y="${y(r.lech)}" width="${w}" height="${y(0) - y(r.lech)}" rx="3" fill="var(--s3)"${op}/>`;
+      if (r.cerd) s += `<rect x="${cx - w - 1}" y="${y(r.lech + r.cerd) + (r.lech ? 0 : 0)}" width="${w}" height="${y(r.lech) - y(r.lech + r.cerd) - (r.lech ? 2 : 0)}" rx="3" fill="var(--s1)"${op}/>`;
+      if (r.gas) s += `<rect x="${cx + 1}" y="${y(r.gas)}" width="${w}" height="${y(0) - y(r.gas)}" rx="3" fill="var(--s2)"${op}/>`;
+      const tot = r.lech + r.cerd;
+      if (tot) s += `<text x="${cx - w / 2 - 1}" y="${y(tot) - 6}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text)">${Math.round(tot / 1000)}k</text>`;
+      s += `<text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="12" fill="${sf ? 'var(--muted)' : 'var(--text-2)'}"${sf ? ' font-style="italic"' : ''}>${r.lbl}</text>`;
+      s += `<rect class="vmhit" data-i="${i}" x="${x}" y="${pt}" width="${bw}" height="${H - pt - pb}" fill="transparent"/>`;
+    });
+    s += '</svg>';
+    const tip = $('vmTip'); el.querySelectorAll('svg').forEach(n => n.remove()); el.insertAdjacentHTML('beforeend', s);
+    el.querySelectorAll('.vmhit').forEach(h => {
+      h.addEventListener('mousemove', e => {
+        const r = rows[+h.dataset.i], b = el.getBoundingClientRect();
+        tip.innerHTML = `<b>${r.lbl}</b><br>Lechones ${L(r.lech)}${r.cerd ? '<br>Cerdos ' + L(r.cerd) : ''}<br>Total ventas <b>${L(r.lech + r.cerd)}</b><br>Gastos ${L(r.gas)}<br>Diferencia ${L(r.lech + r.cerd - r.gas)}`;
+        tip.style.opacity = 1; let x = e.clientX - b.left + 12; if (x > b.width - 190) x -= 210; tip.style.left = x + 'px'; tip.style.top = (e.clientY - b.top - 10) + 'px';
+      });
+      h.addEventListener('mouseleave', () => tip.style.opacity = 0);
+    });
+    const sf = rows.find(r => r.k === 'sf');
+    $('vmNota').innerHTML = sf ? `“Sin fecha” agrupa ${L(sf.lech + sf.cerd)} en ventas y ${L(sf.gas)} en gastos que están en la hoja Dinero sin fecha (casi todos de agosto a octubre). Si se les pone la fecha, pasan solos a su mes.` : '';
   }
 
   function proj() {
