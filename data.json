@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-01T23:43:45.374Z",
+ "generado": "2026-12-03T17:31:33.801Z",
  "fuente": "OneDrive · Proyecto_Porcino",
  "archivos": [
   {
@@ -2621,5 +2621,6 @@
  "avisos": [],
  "engordePrecios": {
   "Lote 1": 7933
- }
+ },
+ "conteos": []
 }
