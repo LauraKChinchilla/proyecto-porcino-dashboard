@@ -80,7 +80,12 @@
       const edad = diffDays(l.fecha, T);
       return { ...l, nombre: l.cerdas.join(' y ') || '—', destete, stock, edad, listo: destete <= T, reg };
     });
-    const listos = lotes.filter(l => l.listo).reduce((a, l) => a + l.stock, 0);
+    const listosHoja = lotes.filter(l => l.listo).reduce((a, l) => a + l.stock, 0);
+    // Lechones vendidos que están en Dinero pero no se restaron en la hoja Cerdas
+    const vendDinero = libro.filter(r => r.cat === 'Ventas' && !/cerdo/i.test(r.tipo || '')).reduce((x, r) => { const mm = (r.concepto || '').toLowerCase().match(/(\d+)\s*(lech|cerdit)/); return x + (mm ? +mm[1] : 0); }, 0);
+    const vendHoja = lotes.reduce((x, l) => x + (l.ventas || 0), 0);
+    const sinRestar = Math.max(0, vendDinero - vendHoja);
+    const listos = Math.max(0, listosHoja - sinRestar);
     const lactando = lotes.filter(l => !l.listo).reduce((a, l) => a + l.stock, 0);
     // mortalidad: preferir Control de lechones (se lleva al día); si no hay, usar el registro de partos
     const lDest = lotes.filter(l => l.listo && l.vivos);
@@ -110,7 +115,7 @@
     const refuerzos = D.vacunas.filter(v => /^\d{4}-/.test(v.refuerzo || '') && v.refuerzo >= addDays(T, -3)).sort((a, b) => a.refuerzo < b.refuerzo ? -1 : 1);
 
     return { T, Y, inicio, dias, meses, ent, sal, saldo: ent - sal, ventas, gastoMes: sal / meses, ventaMes: ventas / meses, soc, igualSin,
-      partos, reales, conDatos, prom, ev, refuerzos, lotes, listos, lactando, hato, engorde, engQuedan, engValor,
+      partos, reales, conDatos, prom, ev, refuerzos, lotes, listos, lactando, sinRestar, hato, engorde, engQuedan, engValor,
       mort: mortC != null ? mortC : (vivDest ? bajDest / vivDest : 0), vivDest: mortC != null ? vivC : vivDest, bajDest: mortC != null ? bajC : bajDest,
       mortFuente: mortC != null ? 'Control de lechones' : 'Registro de partos' };
   }
@@ -246,6 +251,7 @@
     const porConf = C.hato.filter(h => /confirmar/i.test(h.origen || ''));
     if (porConf.length) notas.push(`Hato: falta el origen de ${porConf.map(h => h.codigo).join(', ')}.`);
     C.engorde.filter(l => l.sinFecha).forEach(l => notas.push(`Engorde, ${l.lote}: ${l.sinFecha} movimiento(s) sin fecha.`));
+    if (C.sinRestar) notas.push(`Hay ${C.sinRestar} lechones vendidos en la hoja Dinero que no se restaron en la columna Vendidos de la hoja Cerdas. El dashboard ya los descuenta de los "listos para vender", pero conviene anotarlos en su camada.`);
     if (Math.abs(dif) >= 1) notas.push(`Los aportes de los socios no están igualados: diferencia de ${L(Math.abs(dif))}.`);
     (D.avisos || []).forEach(a => notas.push(a));
     $('notasAuto').innerHTML = notas.length ? notas.map(n => `<li>${esc(n)}</li>`).join('') : '<li>Sin observaciones.</li>';
@@ -308,9 +314,30 @@
     const C = S; if (!C.T) return;
     const m = +$('mort').value / 100, p = +$('precio').value, g = +$('gasto').value;
     $('mV').textContent = Math.round(m * 100) + '%'; $('pV').textContent = L(p); $('gV').textContent = L(g);
-    let k = nextMonth(monthKey(C.T)); const meses = []; for (let i = 0; i < 6; i++) { meses.push(k); k = nextMonth(k); }
-    let caja = C.saldo;
-    const rows = meses.map((mk, i) => {
+    const actual = monthKey(C.T), D = DATA;
+
+    // ---- Lo real: meses anteriores al actual, según la hoja Dinero ----
+    const nLech = r => { const mm = (r.concepto || '').toLowerCase().match(/(\d+)\s*(lech|cerdit)/); return mm && !/cerdo/i.test(r.tipo || '') ? +mm[1] : 0; };
+    const bucket = sel => {
+      const rs = D.libro.filter(sel);
+      return { ing: rs.filter(r => r.cat === 'Ventas').reduce((x, r) => x + r.entrada, 0), otros: rs.filter(r => r.cat !== 'Ventas').reduce((x, r) => x + r.entrada, 0),
+        g: rs.reduce((x, r) => x + r.salida, 0), lech: rs.filter(r => r.cat === 'Ventas').reduce((x, r) => x + nLech(r), 0) };
+    };
+    const fechadas = D.libro.filter(r => r.fecha).map(r => r.fecha).sort();
+    const reales = [];
+    let caja = 0;
+    // Los movimientos sin fecha son de agosto a octubre: van justo después del primer mes
+    const ponerSF = () => { if (D.libro.some(r => !r.fecha)) { const b = bucket(r => !r.fecha); caja += b.ing + b.otros - b.g; reales.push({ mes: 'Sin fecha', real: true, sf: true, cam: null, ...b, caja }); } };
+    if (fechadas.length) { let first = true; for (let k = monthKey(fechadas[0]); k < actual; k = nextMonth(k)) {
+      const b = bucket(r => r.fecha && monthKey(r.fecha) === k); caja += b.ing + b.otros - b.g;
+      reales.push({ mes: monthLabel(k), real: true, cam: null, ...b, caja });
+      if (first) { ponerSF(); first = false; }
+    } } else ponerSF();
+
+    // ---- Proyección: mes actual y 5 más, partiendo del saldo real de hoy ----
+    let k = actual; const meses = []; for (let i = 0; i < 6; i++) { meses.push(k); k = nextMonth(k); }
+    caja = C.saldo;
+    const proy = meses.map((mk, i) => {
       let lech = i === 0 ? C.listos : 0, cam = 0;
       C.ev.forEach(e => {
         if (monthKey(e.destete) !== mk || e.destete < C.T) return;
@@ -321,42 +348,60 @@
         else lech += C.prom * (1 - m);
       });
       const ing = Math.max(0, lech) * p; caja += ing - g;
-      return { mes: monthLabel(mk), cam, lech: Math.max(0, lech), ing, g, caja };
+      return { mes: monthLabel(mk), real: false, cam, lech: Math.max(0, lech), ing, otros: 0, g, caja };
     });
-    draw(rows);
-    $('projTbl').innerHTML = '<thead><tr><th>Mes</th><th class="num">Camadas al destete</th><th class="num">Lechones a la venta</th><th class="num">Ingresos</th><th class="num">Gasto</th><th class="num">Neto</th><th class="num">Caja acumulada</th></tr></thead><tbody>' +
-      rows.map(r => `<tr><td>${r.mes}</td><td class="num">${r.cam}</td><td class="num">${Math.round(r.lech)}</td><td class="num">${L(r.ing)}</td><td class="num">${L(r.g)}</td><td class="num" style="color:${r.ing - r.g < 0 ? 'var(--bad)' : 'var(--good)'}">${L(r.ing - r.g)}</td><td class="num"><b>${L(r.caja)}</b></td></tr>`).join('') + '</tbody>';
-    const neg = rows.filter(r => r.caja < 0), fin = rows[rows.length - 1];
-    const tot = rows.reduce((a, r) => a + r.ing, 0), totG = rows.reduce((a, r) => a + r.g, 0);
-    const low = rows.reduce((a, r) => r.caja < a.caja ? r : a, rows[0]);
-    $('projCallout').innerHTML = (neg.length ? `⚠ Con estos supuestos la caja <b>queda en negativo en ${neg.map(r => r.mes).join(', ')}</b>; lo más bajo es ${low.mes} (${L(low.caja)}). Hay que cubrir ese hueco con aportes, venta de cerdos de engorde o recorte de gasto. ` : '✓ Con estos supuestos la caja <b>no baja de cero</b> en los seis meses. ') +
-      (C.listos ? `${monthLabel(nextMonth(monthKey(C.T)))} incluye los ${C.listos} lechones ya destetados. ` : '') + (C.engQuedan ? `No incluye los ${C.engQuedan} cerdos de engorde. ` : '') + `En seis meses entrarían <b>${L(tot)}</b> por lechones contra <b>${L(totG)}</b> de gasto; caja proyectada al final: <b>${L(fin.caja)}</b>. Solo cuenta montas y partos que ya están en los Excel.`;
+    const rows = [...reales, ...proy];
+    draw(rows, reales.length);
+
+    $('projTbl').innerHTML = '<thead><tr><th>Mes</th><th></th><th class="num">Camadas al destete</th><th class="num">Lechones vendidos / a la venta</th><th class="num">Ventas</th><th class="num">Gastos</th><th class="num">Neto</th><th class="num">Caja acumulada</th></tr></thead><tbody>' +
+      rows.map(r => `<tr${r.real ? '' : ' style="background:color-mix(in oklab,var(--surface-2) 60%,transparent)"'}><td>${r.sf ? '<i>Sin fecha</i>' : r.mes}</td><td>${r.real ? '<span class="badge good">Real</span>' : '<span class="badge">Proyección</span>'}</td><td class="num">${r.cam == null ? '—' : r.cam}</td><td class="num">${Math.round(r.lech) || (r.real ? '—' : 0)}</td><td class="num">${L(r.ing)}</td><td class="num">${L(r.g)}</td><td class="num" style="color:${r.ing - r.g < 0 ? 'var(--bad)' : 'var(--good)'}">${L(r.ing - r.g)}</td><td class="num"><b>${L(r.caja)}</b></td></tr>`).join('') + '</tbody>';
+
+    const rv = reales.filter(r => !r.sf), sf = reales.find(r => r.sf);
+    const totR = rv.reduce((x, r) => x + r.ing, 0), totRG = rv.reduce((x, r) => x + r.g, 0);
+    const neg = proy.filter(r => r.caja < 0), fin = proy[proy.length - 1];
+    const tot = proy.reduce((x, r) => x + r.ing, 0), totG = proy.reduce((x, r) => x + r.g, 0);
+    const low = proy.reduce((x, r) => r.caja < x.caja ? r : x, proy[0]);
+    $('projCallout').innerHTML =
+      `<b>Lo real:</b> en ${rv.length ? rv[0].mes + '–' + rv[rv.length - 1].mes : 'los meses anteriores'} hubo <b>${L(totR)}</b> en ventas contra <b>${L(totRG)}</b> de gastos con fecha` +
+      (sf ? `, más ${L(sf.ing)} en ventas y ${L(sf.g)} en gastos <b>sin fecha</b> (casi todo de agosto a octubre; si se les pone fecha en la hoja Dinero, pasan solos a su mes)` : '') + `. Caja hoy: <b>${L(C.saldo)}</b>.<br><br>` +
+      `<b>Proyección:</b> ` + (neg.length ? `⚠ con estos supuestos la caja <b>queda en negativo en ${neg.map(r => r.mes).join(', ')}</b>; lo más bajo es ${low.mes} (${L(low.caja)}). Hay que cubrir ese hueco con aportes, venta de cerdos de engorde o recorte de gasto. ` : '✓ con estos supuestos la caja <b>no baja de cero</b> en los seis meses. ') +
+      (C.listos ? `${proy[0].mes} incluye los ${C.listos} lechones ya destetados${C.sinRestar ? ` (ya se descontaron ${C.sinRestar} vendidos que están en Dinero pero no se restaron en la hoja Cerdas)` : ''}. ` : '') + (C.engQuedan ? `No incluye los ${C.engQuedan} cerdos de engorde. ` : '') + `En seis meses entrarían <b>${L(tot)}</b> por lechones contra <b>${L(totG)}</b> de gasto; caja al final: <b>${L(fin.caja)}</b>. Solo cuenta montas y partos que ya están en el Excel.`;
   }
 
-  function draw(rows) {
-    const W = 900, H = 320, pl = 64, pr = 16, pt = 22, pb = 34, el = $('projChart');
+  function draw(rows, nReal) {
+    const W = 900, H = 340, pl = 64, pr = 16, pt = 30, pb = 34, el = $('projChart');
     const vals = rows.flatMap(r => [r.ing, r.g, r.caja]); const max = Math.max(...vals, 0) * 1.1 || 1, min = Math.min(...vals, 0) * 1.1;
     const y = v => pt + (max - v) / (max - min) * (H - pt - pb); const bw = (W - pl - pr) / rows.length;
     const step = Math.pow(10, Math.floor(Math.log10((max - min) / 4))); const nice = Math.ceil((max - min) / 4 / step) * step;
-    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Proyección de caja">`;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Caja real y proyectada">`;
     for (let t = Math.ceil(min / nice) * nice; t <= max; t += nice) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(t)}" y2="${y(t)}" stroke="${t === 0 ? 'var(--muted)' : 'var(--line)'}"/><text x="${pl - 8}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${t === 0 ? '0' : Math.round(t / 1000).toLocaleString('es-HN') + 'k'}</text>`;
+    if (nReal > 0 && nReal < rows.length) {
+      const xs = pl + nReal * bw;
+      s += `<line x1="${xs}" x2="${xs}" y1="${pt - 18}" y2="${H - pb}" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
+      s += `<text x="${xs - 6}" y="${pt - 8}" text-anchor="end" font-size="11" font-weight="600" fill="var(--text-2)">◀ Real</text><text x="${xs + 6}" y="${pt - 8}" font-size="11" font-weight="600" fill="var(--text-2)">Proyección ▶</text>`;
+    }
     rows.forEach((r, i) => {
-      const x = pl + i * bw, w = Math.min(26, bw * .24);
-      s += `<rect x="${x + bw / 2 - w - 1}" y="${y(r.ing)}" width="${w}" height="${Math.max(0, y(0) - y(r.ing))}" rx="3" fill="var(--s3)"/>`;
-      s += `<rect x="${x + bw / 2 + 1}" y="${y(r.g)}" width="${w}" height="${Math.max(0, y(0) - y(r.g))}" rx="3" fill="var(--s2)"/>`;
-      s += `<text x="${x + bw / 2}" y="${H - 10}" text-anchor="middle" font-size="12" fill="var(--text-2)">${r.mes}</text>`;
+      const x = pl + i * bw, w = Math.min(24, bw * .26), op = r.real ? '' : ' opacity=".5"';
+      s += `<rect x="${x + bw / 2 - w - 1}" y="${y(Math.max(0, r.ing))}" width="${w}" height="${Math.max(0, y(0) - y(r.ing))}" rx="3" fill="var(--s3)"${op}/>`;
+      s += `<rect x="${x + bw / 2 + 1}" y="${y(r.g)}" width="${w}" height="${Math.max(0, y(0) - y(r.g))}" rx="3" fill="var(--s2)"${op}/>`;
+      s += `<text x="${x + bw / 2}" y="${H - 10}" text-anchor="middle" font-size="${rows.length > 10 ? 11 : 12}" fill="${r.real ? 'var(--text)' : 'var(--text-2)'}"${r.sf ? ' font-style="italic"' : ''}>${r.sf ? 'Sin fecha' : r.mes}</text>`;
       s += `<rect class="hit" data-i="${i}" x="${x}" y="${pt}" width="${bw}" height="${H - pt - pb}" fill="transparent"/>`;
     });
     const pts = rows.map((r, i) => [pl + i * bw + bw / 2, y(r.caja)]);
-    s += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--s1)" stroke-width="2.5" stroke-linejoin="round"/>`;
-    pts.forEach(p => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="var(--s1)" stroke="var(--surface)" stroke-width="2" pointer-events="none"/>`; });
+    const realPts = pts.slice(0, nReal), proyPts = pts.slice(Math.max(0, nReal - 1));
+    if (realPts.length > 1) s += `<polyline points="${realPts.map(q => q.join(',')).join(' ')}" fill="none" stroke="var(--s1)" stroke-width="2.5" stroke-linejoin="round"/>`;
+    // de la caja real de fin del último mes a la caja proyectada (parte del saldo de hoy)
+    s += `<polyline points="${proyPts.map(q => q.join(',')).join(' ')}" fill="none" stroke="var(--s1)" stroke-width="2.5" stroke-dasharray="6 5" stroke-linejoin="round"/>`;
+    pts.forEach((q, i) => { s += `<circle cx="${q[0]}" cy="${q[1]}" r="${rows[i].real ? 5 : 4.5}" fill="${rows[i].real ? 'var(--s1)' : 'var(--surface)'}" stroke="var(--s1)" stroke-width="2" pointer-events="none"/>`; });
     const last = pts[pts.length - 1]; s += `<text x="${last[0]}" y="${last[1] - 12}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)">${L(rows[rows.length - 1].caja)}</text></svg>`;
     const tip = $('tip'); el.querySelectorAll('svg').forEach(n => n.remove()); el.insertAdjacentHTML('beforeend', s);
     el.querySelectorAll('.hit').forEach(h => {
       h.addEventListener('mousemove', e => {
         const r = rows[+h.dataset.i], b = el.getBoundingClientRect();
-        tip.innerHTML = `<b>${r.mes}</b><br>${r.cam} camada(s) · ${Math.round(r.lech)} lechones<br>Ingresos ${L(r.ing)} · Gasto ${L(r.g)}<br>Caja ${L(r.caja)}`;
-        tip.style.opacity = 1; let x = e.clientX - b.left + 12; if (x > b.width - 200) x -= 220; tip.style.left = x + 'px'; tip.style.top = (e.clientY - b.top - 10) + 'px';
+        tip.innerHTML = r.real
+          ? `<b>${r.sf ? 'Sin fecha' : r.mes} · real</b><br>Ventas ${L(r.ing)}${r.lech ? ' (' + r.lech + ' lechones)' : ''}<br>Gastos ${L(r.g)}${r.otros ? '<br>Aportes / saldo inicial ' + L(r.otros) : ''}<br>Caja ${L(r.caja)}`
+          : `<b>${r.mes} · proyección</b><br>${r.cam} camada(s) · ${Math.round(r.lech)} lechones<br>Ingresos ${L(r.ing)} · Gasto ${L(r.g)}<br>Caja ${L(r.caja)}`;
+        tip.style.opacity = 1; let x = e.clientX - b.left + 12; if (x > b.width - 210) x -= 230; tip.style.left = x + 'px'; tip.style.top = (e.clientY - b.top - 10) + 'px';
       });
       h.addEventListener('mouseleave', () => tip.style.opacity = 0);
     });

@@ -207,7 +207,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
 </section>
 
 <section id="proyeccion">
-  <div class="sec-head"><div><h2>Proyección de caja · próximos 6 meses</h2><p>Ingresos por venta de lechones: los ya destetados en el primer mes y cada camada al destete (≈ 28 días después del parto), contra el gasto mensual. Los controles arrancan con los valores reales; muévelos para ver escenarios.</p></div></div>
+  <div class="sec-head"><div><h2>Caja: lo real y la proyección</h2><p>A la izquierda, lo que de verdad pasó cada mes según la hoja Dinero. Desde el mes actual, la proyección: venta de los lechones ya destetados y de cada camada al destete (≈ 28 días después del parto), contra el gasto mensual. Los controles solo cambian la proyección.</p></div></div>
   <div class="card">
     <div class="controls">
       <div class="ctl"><label>Mortalidad de lechones <b id="mV"></b></label><input type="range" id="mort" min="0" max="70" step="1" value="40"></div>
@@ -215,7 +215,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
       <div class="ctl"><label>Gasto operativo mensual <b id="gV"></b></label><input type="range" id="gasto" min="15000" max="80000" step="500" value="45000"></div>
     </div>
     <div class="chart" id="projChart"><div class="tip" id="tip"></div></div>
-    <div class="legend" style="margin-top:8px"><span><i style="background:var(--s3)"></i>Ingresos por lechones</span><span><i style="background:var(--s2)"></i>Gasto operativo</span><span><i style="background:var(--s1);height:3px;border-radius:2px"></i>Saldo de caja acumulado</span></div>
+    <div class="legend" style="margin-top:8px"><span><i style="background:var(--s3)"></i>Ventas (real) / ingresos por lechones (proyección)</span><span><i style="background:var(--s2)"></i>Gastos</span><span><i style="background:var(--s1);height:3px;border-radius:2px"></i>Caja acumulada</span><span><i style="background:var(--s3);opacity:.45"></i>Barras claras = proyección</span></div>
     <div class="tbl-wrap" style="margin-top:16px"><table id="projTbl"></table></div>
     <div class="callout" style="margin-top:14px" id="projCallout"></div>
   </div>
@@ -246,6 +246,6 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
 <footer>Fuente: Granja_Porcina_Facil.xlsx en la carpeta OneDrive “Proyecto_Porcino” · Montos en lempiras (L)</footer>
 </div>
 <button class="toggle" id="themeBtn" type="button">◐ Tema</button>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
