@@ -326,12 +326,71 @@ def parametro(wb, d, firma):
     return f"{d['hoja']}: {etiqueta} = {d['valor']}"
 
 
+def hoja_conteos(wb):
+    if "Conteos" in wb.sheetnames:
+        return wb["Conteos"]
+    ws = wb.create_sheet("Conteos")
+    if "Engorde" in wb.sheetnames:
+        wb.move_sheet(ws, offset=wb.sheetnames.index("Engorde") + 1 - wb.sheetnames.index("Conteos"))
+    ws.sheet_view.showGridLines = False
+    ws.sheet_properties.tabColor = "455A64"
+    ws["A1"] = "📋 Conteos de animales"; ws["A1"].font = Font(name="Arial", size=18, bold=True, color="6B3E22")
+    ws["A2"] = "Cada conteo hecho desde la pantalla de registro. Compara lo que decía el Excel con lo que se contó en la granja."
+    ws["A2"].font = Font(name="Arial", size=10, italic=True, color="7F7F7F")
+    from openpyxl.styles import PatternFill, Alignment
+    cols = [("Fecha", 13), ("Qué se contó", 34), ("Según el Excel", 13), ("Contados", 11), ("Diferencia", 11), ("Motivo", 26), ("Ajuste hecho en el Excel", 40), ("Quién", 14)]
+    for i, (t, w) in enumerate(cols, start=1):
+        c = ws.cell(row=4, column=i, value=t)
+        c.font = Font(name="Arial", size=11, bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="6B3E22")
+        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        ws.column_dimensions[chr(64 + i)].width = w
+    ws.row_dimensions[4].height = 34
+    ws.freeze_panes = "A5"
+    return ws
+
+
+MOTIVOS = {"murieron": "Se murieron", "vendieron": "Se vendieron (no estaba anotado)", "error": "Estaba mal anotado", "solo_conteo": "Solo se anotó el conteo"}
+
+
+def conteo(wb, d, firma):
+    ws = hoja_conteos(wb)
+    f = fecha(d.get("fecha"))
+    quien = firma.replace("[dashboard: ", "").replace("]", "")
+    r = 5
+    while ws.cell(row=r, column=1).value not in (None, "") or ws.cell(row=r, column=2).value not in (None, ""):
+        r += 1
+    hechos = []
+    for fila in d["filas"]:
+        excel, cont = num(fila["excel"]) or 0, num(fila["contados"]) or 0
+        dif, mot, ajuste = cont - excel, fila.get("motivo"), ""
+        falta = excel - cont
+        if dif < 0 and mot in ("murieron", "vendieron"):
+            if fila["grupo"] == "lechones":
+                ajuste = sumar_camada(wb, {"cerda": fila["id"], "cantidad": falta, "fecha": d.get("fecha"), "nota": "ajuste por conteo"}, firma,
+                                      "Muertos" if mot == "murieron" else "Vendidos", "muertos" if mot == "murieron" else "vendidos")
+            elif fila["grupo"] == "engorde":
+                ajuste = engorde(wb, {"fecha": d.get("fecha"), "lote": fila["id"], "movimiento": "Muerte" if mot == "murieron" else "Venta",
+                                      "cantidad": falta, "nota": "ajuste por conteo"}, firma)
+        elif dif != 0:
+            ajuste = "Ninguno (revisar a mano)"
+        vals = [f, fila.get("que"), excel, cont, dif, MOTIVOS.get(mot, "Cuadra") if dif else "Cuadra", ajuste, quien]
+        for i, v in enumerate(vals, start=1):
+            c = ws.cell(row=r, column=i, value=v)
+            c.font = Font(name="Arial", size=11, bold=(i == 4), color=("C62828" if i == 5 and dif < 0 else "1F1F1F"))
+        ws.cell(row=r, column=1).number_format = "dd/mm/yyyy"
+        hechos.append(f"{fila.get('que')}: {cont}" + (f" ({dif:+d})" if dif else " ✓"))
+        r += 1
+    if d.get("nota"):
+        ws.cell(row=r, column=2, value=f"Nota: {d['nota']}").font = Font(name="Arial", size=10, italic=True, color="7F7F7F")
+    return "Conteo anotado · " + "; ".join(hechos)
+
+
 ACCIONES = {
     "dinero": dinero, "monta": monta, "parto": parto, "muerte_lechones": muerte_lechones,
     "venta_lechones": venta_lechones, "hato_alta": hato_alta, "hato_baja": hato_baja, "engorde": engorde,
     "vacuna": vacuna, "medicina": lambda wb, d, f: bodega(wb, d, f, "medicina"),
     "concentrado": lambda wb, d, f: bodega(wb, d, f, "concentrado"),
-    "parametro": parametro,
+    "parametro": parametro, "conteo": conteo,
 }
 VENTANA = 60 * 60 + 5 * 60   # 1 hora para corregir (+5 min de margen por la demora en aplicar)
 

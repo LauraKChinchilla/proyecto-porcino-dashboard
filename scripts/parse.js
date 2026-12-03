@@ -369,6 +369,16 @@
           out.engorde.push({ fecha: toISO(row[cF]), lote: l, movimiento: mv, cantidad: num(row[cQ]), monto: num(row[cMo]), peso: num(row[cPe]), nota: txt(row[cN]) || null }); } }
       out.engordePrecios = precios;
     }
+    // Conteos de animales
+    const wsCo = sheetBy(wb, 'conteos');
+    out.conteos = [];
+    if (wsCo) {
+      const rows = aoa(XLSX, wsCo); const h = findHeader(rows, ['fecha', /^que se conto/]);
+      if (h >= 0) { const H = rows[h].map(norm); const ci = k => H.findIndex(x => x.startsWith(k));
+        const cF = ci('fecha'), cQ = ci('que se conto'), cE = ci('segun'), cC = ci('contados'), cM = ci('motivo'), cW = ci('quien');
+        for (let r = h + 1; r < rows.length; r++) { const row = rows[r] || []; const q = txt(row[cQ]); if (!q || /^nota:/i.test(q) || row[cC] == null) continue;
+          out.conteos.push({ fecha: toISO(row[cF]), que: q, excel: num(row[cE]), contados: num(row[cC]), motivo: txt(row[cM]) || null, quien: txt(row[cW]) || null }); } }
+    }
     // Vacunas
     t = tabla(XLSX, wb, 'vacunas', /^fecha/);
     if (t) {
