@@ -127,6 +127,11 @@
   }
   const groupBy = (arr, key, val) => Object.entries(arr.reduce((m, r) => { const k = key(r), v = val(r); if (v) m[k] = (m[k] || 0) + v; return m; }, {})).sort((a, b) => b[1] - a[1]);
 
+  // Último conteo (hoja Conteos) de un grupo: 'engorde' (filas con nombre de lote) o 'lechones' (filas "Camada de la …")
+  function ultConteo(grupo) {
+    const cs = (DATA.conteos || []).filter(c => c.fecha && (grupo === 'lechones' ? /^camada/i.test(c.que) : grupo === 'engorde' ? (DATA.engorde || []).some(m => m.lote === c.que) : true));
+    return cs.sort((x, y) => x.fecha < y.fecha ? 1 : -1)[0] || null;
+  }
   function render() {
     const D = DATA, C = S = compute(D);
     $('periodo').innerHTML = `Periodo del libro diario: <b>${fmtD(C.inicio)}</b> → <b>${fmtD(C.Y)}</b> · ${C.dias} días`;
@@ -145,7 +150,7 @@
       ['Resultado operativo', L(C.ventas - C.sal), `Ventas − gastos en ${C.dias} días`, C.ventas - C.sal < 0 ? ['bad', '▼ Déficit'] : ['good', '▲ Superávit']],
       ['Cobertura de caja', def > 0 ? dec(C.saldo / def) + ' meses' : 'Sin déficit', 'Al ritmo actual de gasto y venta', def > 0 && C.saldo / def < 2 ? ['warn', '! Ajustado'] : null],
       ['Listos para vender', `${C.listos} lechones`, `≈ ${L(C.listos * precio)} a ${L(precio)} · ${C.lactando} más en lactancia`, C.listos ? ['good', '● Destetados'] : null],
-      ...(C.engorde.length ? [['Cerdos de engorde', `${C.engQuedan} en granja`, C.engValor ? `≈ ${L(C.engValor)} a precio estimado` + (costoCerdo ? ` · ganancia ≈ ${L(C.engValor - C.engQuedan * costoCerdo)}` : '') : 'Sin precio estimado', ['warn', '! Confirmar conteo']]] : []),
+      ...(C.engorde.length ? [['Cerdos de engorde', `${C.engQuedan} en granja`, C.engValor ? `≈ ${L(C.engValor)} a precio estimado` + (costoCerdo ? ` · ganancia ≈ ${L(C.engValor - C.engQuedan * costoCerdo)}` : '') : 'Sin precio estimado', ultConteo('engorde') ? ['good', `✓ Contados el ${fmtDs(ultConteo('engorde').fecha)}`] : ['warn', '! Confirmar conteo']]] : []),
       ['Mortalidad de lechones', pct(C.mort), `${C.bajDest} muertes de ${C.vivDest} vivos (camadas destetadas)`, C.mort > 0.2 ? ['bad', '▲ Alta'] : ['good', '✓ Aceptable']],
       ['Margen por lechón', costoU != null ? L(precio - costoU) : '—', costoU != null ? `Costo ${L(costoU)} · precio ${L(precio)}` : 'Sin hoja de costo', costoU != null && precio > costoU ? ['good', '✓ Positivo'] : null],
     ];
@@ -199,7 +204,9 @@
     $('loteTbl').innerHTML = '<thead><tr><th>Camada</th><th>Parto</th><th class="num">Edad</th><th class="num">En granja</th><th>Estado</th></tr></thead><tbody>' +
       C.lotes.filter(l => l.stock).map(l => `<tr><td>${esc(l.nombre)}</td><td>${fmtDs(l.fecha)}</td><td class="num">${l.edad} días</td><td class="num"><b>${l.stock}</b></td><td>${l.listo ? '<span class="badge good">Listo para vender</span>' : `<span class="badge warn">Destete ${fmtDs(l.destete)}</span>`}</td></tr>`).join('') +
       `<tr class="tot"><td>Total</td><td></td><td></td><td class="num">${C.listos + C.lactando}</td><td>${C.listos} listos · ${C.lactando} lactando</td></tr></tbody>`;
-    $('loteCallout').innerHTML = C.listos ? `Hay <b>${C.listos} lechones destetados sin vender</b>: a ${L(precio)} son <b>${L(C.listos * precio)}</b>. La proyección los cuenta como venta en el próximo mes.` : 'No hay lechones destetados pendientes de venta según la hoja Control de lechones.';
+    const ucl = ultConteo('lechones');
+    $('loteCallout').innerHTML = (C.listos ? `Hay <b>${C.listos} lechones destetados sin vender</b>: a ${L(precio)} son <b>${L(C.listos * precio)}</b>. La proyección los cuenta como venta en el mes actual.` : 'No hay lechones destetados pendientes de venta según la hoja Cerdas.') +
+      (ucl ? ` Último conteo de lechones: <b>${fmtD(ucl.fecha)}</b>${ucl.quien ? ' por ' + esc(ucl.quien) : ''}.` : ' Todavía no se ha hecho un conteo de lechones desde la pantalla de registro.');
 
     // Animales: hato y engorde
     if ($('hatoTbl')) {
@@ -211,8 +218,9 @@
       $('engTbl').innerHTML = C.engorde.length ? `<thead><tr><th>Lote</th><th class="num">Entraron</th><th class="num">Vendidos</th><th class="num">Muertos</th><th class="num">Quedan</th><th class="num">Valor estimado</th>${cc ? '<th class="num">Ganancia estimada</th>' : ''}</tr></thead><tbody>` +
         C.engorde.map(l => `<tr><td>${esc(l.lote)}</td><td class="num">${l.entraron}</td><td class="num">${l.vendidos}</td><td class="num">${l.muertos}</td><td class="num"><b>${l.quedan}</b></td><td class="num">${l.precio ? L(l.quedan * l.precio) : '—'}</td>${cc ? `<td class="num">${l.precio ? L(l.quedan * (l.precio - cc)) : '—'}</td>` : ''}</tr>`).join('') +
         `<tr class="tot"><td>Total</td><td></td><td></td><td></td><td class="num">${C.engQuedan}</td><td class="num">${C.engValor ? L(C.engValor) : '—'}</td>${cc ? `<td class="num">${C.engValor ? L(C.engValor - C.engQuedan * cc) : '—'}</td>` : ''}</tr></tbody>` : '<tbody><tr><td class="muted">Sin movimientos en la hoja Engorde.</td></tr></tbody>';
-      const sinMuertes = C.engorde.some(l => !l.muertos);
-      $('engCallout').innerHTML = C.engorde.length ? `Según la hoja Engorde quedan <b>${C.engQuedan} cerdos</b>${C.engValor ? `, unos <b>${L(C.engValor)}</b> al precio estimado` : ''}. ${sinMuertes ? 'Todavía no hay muertes anotadas, así que este número puede estar alto: confírmenlo con un conteo. ' : ''}No se incluyen en la proyección de caja porque no hay fecha de venta.` + (cc ? `<br><br>Criar un cerdo de engorde, desde que nace hasta que se vende, cuesta <b>${L(cc)} en total</b> (no por mes)${C.engorde.some(l => l.precio) ? `; vendiéndolo a ${L(C.engorde.find(l => l.precio).precio)} deja unos <b>${L(C.engorde.find(l => l.precio).precio - cc)} por cerdo</b>` : ''}.` : '') : '';
+      const uc = ultConteo('engorde');
+      const sinMuertes = !uc && C.engorde.some(l => !l.muertos);
+      $('engCallout').innerHTML = C.engorde.length ? `Según la hoja Engorde quedan <b>${C.engQuedan} cerdos</b>${C.engValor ? `, unos <b>${L(C.engValor)}</b> al precio estimado` : ''}. ${sinMuertes ? 'Todavía no hay muertes anotadas, así que este número puede estar alto: confírmenlo con un conteo. ' : ''}${uc ? `Último conteo: <b>${fmtD(uc.fecha)}</b>${uc.quien ? ' por ' + esc(uc.quien) : ''}. ` : ''}No se incluyen en la proyección de caja porque no hay fecha de venta.` + (cc ? `<br><br>Criar un cerdo de engorde, desde que nace hasta que se vende, cuesta <b>${L(cc)} en total</b> (no por mes)${C.engorde.some(l => l.precio) ? `; vendiéndolo a ${L(C.engorde.find(l => l.precio).precio)} deja unos <b>${L(C.engorde.find(l => l.precio).precio - cc)} por cerdo</b>` : ''}.` : '') : '';
     }
 
     // Calendario

@@ -103,7 +103,7 @@
     $('vUsuarios').hidden = !USER.admin; if (USER.admin) pintarUsuarios();
     qsa('input[type=date]').forEach(i => { if (!i.value && i.name !== 'refuerzo' && i.name !== 'vence') i.value = hoy(); });
     try { DATA = await (await fetch('data.json?t=' + Date.now(), { cache: 'no-store' })).json(); } catch (e) { DATA = {}; }
-    llenarListas(); tipoDinero(); refrescar(); setInterval(refrescar, 20000);
+    llenarListas(); tipoDinero(); pintarConteo(); refrescar(); setInterval(refrescar, 20000);
   }
   const quien = () => USER ? USER.nombre : 'sin nombre';
 
@@ -266,6 +266,65 @@
     f.lote.addEventListener('change', s); f.movimiento.addEventListener('change', s); s(); })();
   // refuerzo rápido
   qsa('[data-ref]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const f = a.closest('form'); f.refuerzo.value = addDays(f.fecha.value || hoy(), +a.dataset.ref); }));
+
+  /* ---------- conteo de animales ---------- */
+  function pintarConteo() {
+    const D = DATA || {}, T = hoy(), f = $('fConteo');
+    if (!f.fecha.value) f.fecha.value = T;
+    const filas = [];
+    const camadas = (D.lechones || []).map(l => ({ cerda: l.cerdas[0], fecha: l.fecha, q: (l.vivos || 0) - (l.muertes || 0) - (l.ventas || 0) }))
+      .filter(l => l.q > 0 || (new Date(T) - new Date(l.fecha)) / 864e5 < 90);
+    if (camadas.length) { filas.push({ g: 'Lechones (por camada)' }); camadas.forEach(l => filas.push({ grupo: 'lechones', id: l.cerda, txt: `Camada de la ${l.cerda} <span class="muted">· parió ${fmtD(l.fecha)}</span>`, excel: l.q })); }
+    const lotes = {}; (D.engorde || []).forEach(m => { const l = lotes[m.lote] = lotes[m.lote] || 0; const q = m.cantidad || 0, mv = (m.movimiento || '').toLowerCase(); lotes[m.lote] = l + (/compra|paso/.test(mv) ? q : /venta|muerte/.test(mv) ? -q : 0); });
+    if (Object.keys(lotes).length) { filas.push({ g: 'Cerdos de engorde' }); Object.entries(lotes).forEach(([k, v]) => filas.push({ grupo: 'engorde', id: k, txt: k, excel: v })); }
+    const act = (D.hato || []).filter(h => /^activ/i.test(h.estado || 'Activa'));
+    filas.push({ g: 'Pie de cría' });
+    filas.push({ grupo: 'cerdas', id: 'Cerdas', txt: 'Cerdas (incluye reemplazo)', excel: act.filter(h => !/verraco/i.test(h.tipo)).length });
+    filas.push({ grupo: 'verracos', id: 'Verracos', txt: 'Verracos', excel: act.filter(h => /verraco/i.test(h.tipo)).length });
+    $('tConteo').innerHTML = '<thead><tr><th>Qué se cuenta</th><th class="num">Según el Excel hay</th><th class="num">Contados</th><th class="num">Diferencia</th><th>¿Por qué?</th></tr></thead><tbody>' +
+      filas.map((r, i) => r.g ? `<tr class="grupo"><td colspan="5">${r.g}</td></tr>` :
+        `<tr data-i="${i}"><td>${r.txt}</td><td class="num"><b>${r.excel}</b></td><td class="num"><input type="number" min="0" step="1" inputmode="numeric" data-c="${i}"></td><td class="num" data-d="${i}"></td><td data-m="${i}"></td></tr>`).join('') + '</tbody>';
+    $('tConteo')._filas = filas;
+    qsa('#tConteo input[data-c]').forEach(inp => inp.addEventListener('input', () => motivoConteo(+inp.dataset.c)));
+  }
+  function motivoConteo(i) {
+    const r = $('tConteo')._filas[i], inp = qs(`#tConteo input[data-c="${i}"]`), dcell = qs(`[data-d="${i}"]`), mcell = qs(`[data-m="${i}"]`);
+    if (inp.value === '') { dcell.innerHTML = ''; mcell.innerHTML = ''; resumenConteo(); return; }
+    const dif = +inp.value - r.excel;
+    dcell.innerHTML = dif === 0 ? '<span class="dif-ok">✓ cuadra</span>' : `<span class="${dif < 0 ? 'dif-neg' : 'dif-pos'}">${dif > 0 ? '+' : ''}${dif}</span>`;
+    const prev = qs('select', mcell)?.value;
+    if (dif === 0) mcell.innerHTML = '';
+    else if (dif < 0 && (r.grupo === 'lechones' || r.grupo === 'engorde')) mcell.innerHTML = `<select data-mo="${i}"><option value="murieron">Se murieron</option><option value="vendieron">Se vendieron (no estaba anotado)</option><option value="error">Estaba mal anotado</option></select>`;
+    else if (r.grupo === 'cerdas' || r.grupo === 'verracos') mcell.innerHTML = '<span class="muted" style="font-size:12.5px">Usa "Entra / Sale un animal" en Hato y engorde para decir cuál</span>';
+    else mcell.innerHTML = '<select data-mo="' + i + '"><option value="error">Estaba mal anotado</option></select>';
+    if (prev && qs('select', mcell)) qs('select', mcell).value = prev;
+    resumenConteo();
+  }
+  function resumenConteo() {
+    const filas = $('tConteo')._filas || []; let n = 0, d = 0;
+    filas.forEach((r, i) => { const inp = qs(`#tConteo input[data-c="${i}"]`); if (inp && inp.value !== '') { n++; if (+inp.value !== r.excel) d++; } });
+    $('conteoResumen').textContent = n ? `${n} contado(s) · ${d} con diferencia` : '';
+  }
+  $('fConteo').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, filasT = $('tConteo')._filas || [], filas = [];
+    filasT.forEach((r, i) => {
+      const inp = qs(`#tConteo input[data-c="${i}"]`); if (!inp || inp.value === '') return;
+      const mo = qs(`select[data-mo="${i}"]`);
+      filas.push({ grupo: r.grupo, id: r.id, que: r.txt.replace(/<[^>]+>/g, ''), excel: r.excel, contados: +inp.value, motivo: mo ? mo.value : (+inp.value === r.excel ? null : 'solo_conteo') });
+    });
+    if (!filas.length) return toast('Escribe al menos un número en Contados', true);
+    const btn = qs('button[type=submit]', f); btn.disabled = true;
+    const ahora = new Date(), id = `${ahora.toISOString().replace(/[-:T]/g, '').slice(0, 14)}-${Math.random().toString(36).slice(2, 7)}`;
+    const dif = filas.filter(x => x.contados !== x.excel).length;
+    const cap = { id, creado: ahora.toISOString(), quien: quien(), tipo: 'conteo', datos: { fecha: f.fecha.value, nota: f.nota.value.trim() || null, filas }, resumen: `Conteo de animales: ${filas.length} contado(s), ${dif} con diferencia` };
+    try {
+      const r = await gh(`/contents/pendientes/${id}.json`, { method: 'PUT', body: JSON.stringify({ message: cap.resumen, content: utf8b64(JSON.stringify(cap, null, 1)) }) });
+      if (!r.ok) throw new Error('No se pudo guardar');
+      toast('Conteo guardado ✓ Se pasa al Excel en 1–3 minutos'); f.nota.value = ''; pintarConteo(); resumenConteo(); refrescar();
+    } catch (err) { toast('No se guardó: ' + err.message, true); }
+    btn.disabled = false;
+  });
 
   /* ---------- enviar ---------- */
   function datos(f) {

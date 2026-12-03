@@ -162,6 +162,25 @@ input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in oklab,var
 .item button{font:inherit;font-size:12px;border:1px solid var(--line);background:transparent;color:var(--bad);border-radius:8px;padding:4px 8px;cursor:pointer}
 .lock{max-width:420px;margin:40px auto}
 [hidden]{display:none!important}
+table.conteo td{vertical-align:middle}
+table.conteo input,table.conteo select{min-height:38px;padding:6px 8px;font-size:14px}
+table.conteo input[type=number]{width:84px}
+table.conteo tr.grupo td{background:var(--surface-2);font-weight:600;font-size:12.5px;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em}
+@media (max-width:640px){
+  table.conteo,table.conteo tbody{display:block}
+  table.conteo thead{display:none}
+  table.conteo tr.grupo,table.conteo tr.grupo td{display:block}
+  table.conteo tr[data-i]{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  table.conteo tr[data-i] td{border:0;padding:0;text-align:left}
+  table.conteo tr[data-i] td:nth-child(1){grid-column:1/-1;font-weight:600}
+  table.conteo tr[data-i] td:nth-child(2)::before{content:"Según el Excel: ";font-weight:400;color:var(--muted)}
+  table.conteo tr[data-i] td:nth-child(3)::before{content:"Contados ";color:var(--muted);font-size:13px;margin-right:6px}
+  table.conteo tr[data-i] td:nth-child(3){display:flex;align-items:center;justify-content:flex-end}
+  table.conteo tr[data-i] td:nth-child(4):empty,table.conteo tr[data-i] td:nth-child(5):empty{display:none}
+  table.conteo tr[data-i] td:nth-child(5){grid-column:1/-1}
+  table.conteo tr[data-i] td:nth-child(5) select{width:100%}
+}
+.dif-neg{color:var(--bad);font-weight:600}.dif-pos{color:var(--warn);font-weight:600}.dif-ok{color:var(--good);font-weight:600}
 </style>
 
 </head>
@@ -213,6 +232,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in oklab,var
     <button type="button" data-t="cerdas" aria-pressed="false">🐖 Cerdas y lechones</button>
     <button type="button" data-t="hato" aria-pressed="false">🐗 Hato y engorde</button>
     <button type="button" data-t="sanidad" aria-pressed="false">💉 Vacunas y bodega</button>
+    <button type="button" data-t="conteo" aria-pressed="false">📋 Conteo de animales</button>
   </div>
 
   <div class="card">
@@ -350,6 +370,18 @@ input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in oklab,var
       </form>
     </div>
 
+    <!-- CONTEO -->
+    <div data-panel="conteo" hidden>
+      <form id="fConteo">
+        <h3>Conteo de animales</h3>
+        <p class="cap">Cuenta lo que hay hoy en la granja y escríbelo en <b>Contados</b>. Deja en blanco lo que no contaste. Si no cuadra con el Excel, elige por qué y el Excel se corrige solo. Todo conteo queda guardado en la hoja <b>Conteos</b>.</p>
+        <div class="row" style="max-width:260px"><label class="f">Fecha del conteo<input type="date" name="fecha" required></label></div>
+        <div class="tbl-wrap"><table id="tConteo" class="conteo"></table></div>
+        <label class="f" style="margin:12px 0">Nota <small>opcional</small><input name="nota" placeholder="Ej.: contado por Wiliam en la mañana"></label>
+        <div class="actions"><button class="btn" type="submit">Guardar conteo</button><span class="muted" id="conteoResumen" style="font-size:13px"></span></div>
+      </form>
+    </div>
+
     <!-- SANIDAD -->
     <div data-panel="sanidad" hidden>
       <div class="seg sub" data-sub="sanidad">
@@ -438,6 +470,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in oklab,var
 <footer style="margin-top:32px">Granja Porcina · registro de datos</footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<script src="admin.js?v=4"></script>
+<script src="admin.js?v=5"></script>
 </body>
 </html>
