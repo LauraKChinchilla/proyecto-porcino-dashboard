@@ -1,10 +1,10 @@
 {
- "generado": "2026-12-12T00:58:51.809Z",
+ "generado": "2026-12-12T00:59:54.319Z",
  "fuente": "OneDrive · Proyecto_Porcino",
  "archivos": [
   {
    "nombre": "Granja_Porcina_Facil.xlsx",
-   "modificado": "2026-12-12T00:58:17Z",
+   "modificado": "2026-12-12T00:59:49Z",
    "por": "Guest Contributor"
   }
  ],
@@ -801,6 +801,32 @@
    "entrada": 27600,
    "salida": 0,
    "cat": "Ventas"
+  },
+  {
+   "fila": 66,
+   "fecha": "2026-12-10",
+   "concepto": "compra 1 bolsa crecimiento",
+   "tipo": "concentrado",
+   "socio": null,
+   "nota": null,
+   "cantidad": null,
+   "precio": null,
+   "entrada": 0,
+   "salida": 880,
+   "cat": "concentrado"
+  },
+  {
+   "fila": 67,
+   "fecha": "2026-12-11",
+   "concepto": "compra 27 bolsas  concentrado",
+   "tipo": "Concentrado",
+   "socio": null,
+   "nota": null,
+   "cantidad": null,
+   "precio": null,
+   "entrada": 0,
+   "salida": 18775,
+   "cat": "Concentrado"
   }
  ],
  "aportes": [
