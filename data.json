@@ -1,10 +1,10 @@
 {
- "generado": "2026-12-22T17:57:33.509Z",
+ "generado": "2026-12-22T17:58:36.678Z",
  "fuente": "OneDrive · Proyecto_Porcino",
  "archivos": [
   {
    "nombre": "Granja_Porcina_Facil.xlsx",
-   "modificado": "2026-12-22T17:57:25Z",
+   "modificado": "2026-12-22T17:58:33Z",
    "por": "Guest Contributor"
   }
  ],
@@ -843,20 +843,20 @@
   },
   {
    "fila": 69,
-   "fecha": "2026-11-12",
+   "fecha": "2026-12-12",
    "concepto": "venta de un lechon",
    "tipo": "Venta de lechones",
    "socio": null,
    "nota": null,
    "cantidad": null,
    "precio": null,
-   "entrada": 3000,
+   "entrada": 3500,
    "salida": 0,
    "cat": "Ventas"
   },
   {
    "fila": 70,
-   "fecha": "2026-11-16",
+   "fecha": "2026-12-16",
    "concepto": "venta de lechones",
    "tipo": "Venta de lechones",
    "socio": null,
