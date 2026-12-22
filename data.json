@@ -1,10 +1,10 @@
 {
- "generado": "2026-12-18T15:17:14.551Z",
+ "generado": "2026-12-22T17:56:30.932Z",
  "fuente": "OneDrive · Proyecto_Porcino",
  "archivos": [
   {
    "nombre": "Granja_Porcina_Facil.xlsx",
-   "modificado": "2026-12-18T15:16:56Z",
+   "modificado": "2026-12-22T17:56:10Z",
    "por": "Guest Contributor"
   }
  ],
@@ -866,6 +866,32 @@
    "entrada": 9200,
    "salida": 0,
    "cat": "Ventas"
+  },
+  {
+   "fila": 71,
+   "fecha": "1900-01-21",
+   "concepto": "(sin descripción)",
+   "tipo": "",
+   "socio": null,
+   "nota": null,
+   "cantidad": null,
+   "precio": null,
+   "entrada": 0,
+   "salida": 2470,
+   "cat": "Otro gasto"
+  },
+  {
+   "fila": 72,
+   "fecha": null,
+   "concepto": "(sin descripción)",
+   "tipo": "",
+   "socio": null,
+   "nota": null,
+   "cantidad": null,
+   "precio": null,
+   "entrada": 0,
+   "salida": 3000,
+   "cat": "Otro gasto"
   }
  ],
  "aportes": [
