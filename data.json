@@ -1,10 +1,10 @@
 {
- "generado": "2026-12-24T14:01:19.350Z",
+ "generado": "2026-12-24T14:02:21.794Z",
  "fuente": "OneDrive · Proyecto_Porcino",
  "archivos": [
   {
    "nombre": "Granja_Porcina_Facil.xlsx",
-   "modificado": "2026-12-24T14:00:56Z",
+   "modificado": "2026-12-24T14:01:30Z",
    "por": "Guest Contributor"
   }
  ],
@@ -892,6 +892,19 @@
    "entrada": 3000,
    "salida": 0,
    "cat": "Ventas"
+  },
+  {
+   "fila": 73,
+   "fecha": "2026-12-22",
+   "concepto": "compra bolsa crecimiento",
+   "tipo": "compra bolsa crecimiento",
+   "socio": null,
+   "nota": null,
+   "cantidad": null,
+   "precio": null,
+   "entrada": 0,
+   "salida": 870,
+   "cat": "compra bolsa crecimiento"
   }
  ],
  "aportes": [
