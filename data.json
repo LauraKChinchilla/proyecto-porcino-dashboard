@@ -1,10 +1,10 @@
 {
- "generado": "2026-12-27T15:12:43.295Z",
+ "generado": "2026-12-31T17:22:58.960Z",
  "fuente": "OneDrive · Proyecto_Porcino",
  "archivos": [
   {
    "nombre": "Granja_Porcina_Facil.xlsx",
-   "modificado": "2026-12-27T15:11:58Z",
+   "modificado": "2026-12-31T17:22:46Z",
    "por": "Guest Contributor"
   }
  ],
@@ -905,6 +905,19 @@
    "entrada": 0,
    "salida": 870,
    "cat": "compra bolsa crecimiento"
+  },
+  {
+   "fila": 74,
+   "fecha": "2026-12-29",
+   "concepto": "venta 1 lechon",
+   "tipo": "venta un lechon",
+   "socio": null,
+   "nota": null,
+   "cantidad": null,
+   "precio": null,
+   "entrada": 2300,
+   "salida": 0,
+   "cat": "venta un lechon"
   }
  ],
  "aportes": [
