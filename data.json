@@ -1,10 +1,10 @@
 {
- "generado": "2026-12-31T17:22:58.960Z",
+ "generado": "2026-12-31T17:24:02.362Z",
  "fuente": "OneDrive · Proyecto_Porcino",
  "archivos": [
   {
    "nombre": "Granja_Porcina_Facil.xlsx",
-   "modificado": "2026-12-31T17:22:46Z",
+   "modificado": "2026-12-31T17:23:52Z",
    "por": "Guest Contributor"
   }
  ],
@@ -918,6 +918,19 @@
    "entrada": 2300,
    "salida": 0,
    "cat": "venta un lechon"
+  },
+  {
+   "fila": 75,
+   "fecha": "2026-12-30",
+   "concepto": "2 cajas de guantes",
+   "tipo": "Materiales y mantenimiento",
+   "socio": null,
+   "nota": null,
+   "cantidad": null,
+   "precio": null,
+   "entrada": 0,
+   "salida": 300,
+   "cat": "Materiales y mantenimiento"
   }
  ],
  "aportes": [
