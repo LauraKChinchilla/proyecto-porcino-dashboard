@@ -1,10 +1,10 @@
 {
- "generado": "2026-12-31T17:24:02.362Z",
+ "generado": "2026-12-31T17:25:05.706Z",
  "fuente": "OneDrive · Proyecto_Porcino",
  "archivos": [
   {
    "nombre": "Granja_Porcina_Facil.xlsx",
-   "modificado": "2026-12-31T17:23:52Z",
+   "modificado": "2026-12-31T17:24:58Z",
    "por": "Guest Contributor"
   }
  ],
@@ -930,6 +930,19 @@
    "precio": null,
    "entrada": 0,
    "salida": 300,
+   "cat": "Materiales y mantenimiento"
+  },
+  {
+   "fila": 76,
+   "fecha": "2026-12-31",
+   "concepto": "compra 2 lamparas y 12 bulvos",
+   "tipo": "Materiales y mantenimiento",
+   "socio": null,
+   "nota": null,
+   "cantidad": null,
+   "precio": null,
+   "entrada": 0,
+   "salida": 5300,
    "cat": "Materiales y mantenimiento"
   }
  ],
